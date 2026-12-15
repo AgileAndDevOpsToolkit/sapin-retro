@@ -1,0 +1,14 @@
+services:
+  retro-sapin:
+    image: ghcr.io/${GHCR_OWNER:?Definir GHCR_OWNER dans .env}/retro-sapin:latest
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:8097:80"
+    volumes:
+      - sapin_data:/var/www/data
+    logging:
+      options:
+        max-size: "10m"
+        max-file: "3"
+volumes:
+  sapin_data:

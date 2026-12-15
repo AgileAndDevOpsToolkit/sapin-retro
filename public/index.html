@@ -1,0 +1,370 @@
+<!doctype html>
+<html lang="fr">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Rétro Sapin · Agile Toolkit</title>
+<style>
+*{box-sizing:border-box}
+:root{--ink:#123e36;--green:#00694f;--line:#d5e4dc;color:var(--ink);font:16px system-ui,sans-serif}
+body{margin:0;background:#f3f8f3;overflow:hidden}
+[hidden]{display:none!important}
+button,input,textarea{font:inherit;color:inherit}
+button{border:none;background:none;cursor:pointer;font-size:14px;font-weight:650;padding:11px 15px;border-radius:12px;display:inline-flex;align-items:center;justify-content:center;gap:8px;white-space:nowrap}
+button:hover{background:#e8f4ec}
+button:active{scale:.97}
+button:disabled{opacity:.55}
+.primary{color:white;background:var(--green)}
+.primary:hover{background:#00523e}
+svg{display:block;overflow:visible}
+.icon{width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+header,.row,.brand,nav{display:flex;align-items:center;gap:10px}
+header{height:74px;padding:0 3vw;background:white;border-bottom:1px solid var(--line);position:relative;z-index:3}
+.brand{font:bold 26px Georgia;letter-spacing:-1px;margin-right:auto;white-space:nowrap}
+.brand svg{width:39px;height:45px}
+#code{background:#eef6ef;letter-spacing:1.4px}
+#status{font-size:13px;margin:0 10px;color:var(--green)}
+#status:before{content:"";display:inline-block;width:8px;height:8px;background:#25ba79;border-radius:100%;margin-right:7px}
+#status.off:before{background:#e0853c}
+main{position:relative;height:calc(100dvh - 74px);background:radial-gradient(#b8d2c980 1px,transparent 1.4px) center/23px 23px, #f1f8f3;overflow:hidden;touch-action:none;user-select:none;cursor:grab}
+#world{width:900px;height:900px;position:absolute;transform-origin:0 0}
+#tree{width:100%;height:100%;pointer-events:none}
+.float,dialog{background:white;border:1px solid #dfeae3;border-radius:21px;box-shadow:0 6px 24px #0d463410,0 2px 4px #0d463408}
+.float{position:absolute;z-index:2}
+#join{top:50%;left:10%;transform:translateY(-50%);padding:32px;width:min(380px,92vw)}
+nav{background:#f1f5f2;padding:4px;border-radius:14px}
+nav button{flex:1}
+.active{background:white;box-shadow:0 1px 5px #123e3620}
+h1,h2{font:bold 32px/1.1 Georgia;letter-spacing:-1px;margin:28px 0 10px}
+p{font-size:15px;line-height:1.55;color:#547269;margin:0 0 22px}
+label{display:block;font-weight:650;font-size:14px}
+input,textarea{width:100%;background:#fbfdfb;border:1px solid #c6d9ce;border-radius:11px;padding:14px;margin:8px 0 14px;outline-color:var(--green)}
+#key{text-transform:uppercase;letter-spacing:3px;font-weight:bold}
+form>.primary{width:100%;padding:14px}
+#tools{left:24px;top:50%;transform:translateY(-50%);padding:8px;display:flex;flex-direction:column;gap:6px}
+#tools button{flex-direction:column;font-size:12px;gap:4px;padding:10px 6px;min-width:80px}
+#tools svg{width:49px;height:46px}
+#tools strong{font-size:10px;letter-spacing:1.4px;text-align:center;padding:9px 0;border-bottom:1px solid var(--line)}
+#zoom{bottom:22px;right:24px;padding:4px;gap:0;border-radius:15px}
+#zoom button{padding:9px}
+#percent{width:64px}
+#fit{border-left:1px solid var(--line);border-radius:0 10px 10px 0}
+#hint{position:absolute;bottom:32px;left:28px;font-size:13px;color:#527269;pointer-events:none}
+.item{position:absolute;display:grid;grid-template-columns:100%;grid-template-rows:100%;place-items:center;cursor:move;padding:0}
+.item:hover{background:none;filter:brightness(1.05)}
+.item:active{scale:1}
+.item svg{position:absolute;width:100%;height:100%;inset:0;pointer-events:none}
+.item span{position:relative;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;white-space:pre-wrap;overflow-wrap:anywhere;overflow:hidden;line-height:1.14;font-size:14px;width:77%;color:#fff;text-shadow:0 1px 3px #8a1212}
+.item.étoile span{width:54%;color:#593710;text-shadow:none;top:4%;font-size:13px}
+.item.guirlande span{width:72%;color:#492037;text-shadow:none;-webkit-line-clamp:2;top:12%;font-size:min(14px,var(--size))}
+.selected{outline:2px dashed #164d62;outline-offset:3px;z-index:1}
+.handle{transform:scale(var(--grip));position:absolute;width:26px;height:26px;border-radius:50%;background:white;border:2px solid #155369;display:grid;place-items:center;color:#155369;font: bold 18px system-ui}
+[data-h=w]{right:-17px;cursor:ew-resize}
+[data-h=h]{bottom:-17px;cursor:ns-resize}
+[data-h=angle]{top:calc(-15px - 22px * var(--grip));cursor:grab}
+dialog{padding:25px;width:min(450px,94vw);color:var(--ink)}
+dialog::backdrop{background:#062d2866;backdrop-filter:blur(3px)}
+dialog h2{margin:0 0 16px}
+textarea{resize:vertical;font-size:19px}
+#remove{margin-right:auto;color:#af302f}
+.error{color:#ae302f;font-size:14px;margin-top:8px}
+#toast{position:absolute;top:88px;left:50%;transform:translateX(-50%);background:var(--ink);color:white;padding:11px 19px;border-radius:14px;font-size:14px;z-index:5;max-width:92vw;width:max-content}
+@media(max-width:850px){
+#join{left:50%;top:58%;transform:translate(-50%,-50%);padding:23px}
+#hint,#status,.wide{display:none}
+header{height:62px;padding:0 10px;gap:4px}
+main{height:calc(100dvh - 62px)}
+.brand{font-size:20px;gap:4px}
+.brand svg{width:29px}
+header button{padding:9px}
+#code{font-size:12px;letter-spacing:1px}
+#tools{left:50%;top:auto;bottom:12px;transform:translateX(-50%);flex-direction:row;padding:4px}
+#tools strong{display:none}
+#tools button{padding:4px}
+#tools svg{height:35px}
+#zoom{bottom:auto;top:10px;right:10px}
+}
+@media(max-width:360px){.brand span{display:none}#join{top:51%}}
+@media(max-height:520px){#join{top:50%;max-height:calc(100dvh - 82px);overflow:auto}#tools{max-height:calc(100dvh - 85px);overflow:auto}}
+</style>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+<defs>
+<symbol id="pine" viewBox="0 0 48 52">
+<path fill="#955739" d="M20 38h8v13h-8z"/><path fill="#007859" stroke="#03493b" stroke-width="2.5" stroke-linejoin="round" d="M24 5 10 23h6L4 35h8L2 44Q24 49 46 44L36 35h8L32 23h6Z"/><circle cx="24" cy="6" r="5" fill="#ffbf35"/><circle cx="16" cy="31" r="4" fill="#ff6853"/><circle cx="30" cy="38" r="3" fill="#ffe177"/>
+</symbol>
+<symbol id="boule" viewBox="0 0 110 110">
+<g stroke="#642e2d" stroke-width="3"><circle cx="55" cy="-4" r="9" fill="none"/><rect x="42" y="2" width="26" height="19" rx="4" fill="#ffce55"/><circle cx="55" cy="59" r="49" fill="#e83946"/></g>
+<path d="M13 78Q72 125 101 49A47 47 0 0 1 13 78" fill="#ba1639"/><path d="M22 40Q26 29 39 25" stroke="#ffaaa1" stroke-width="7" stroke-linecap="round" fill="none"/>
+</symbol>
+<symbol id="étoile" viewBox="0 0 130 130">
+<path fill="#ffcf39" stroke="#653e1c" stroke-width="3.5" stroke-linejoin="round" d="M59 8Q65 -3 71 8L87 39 121 44Q133 46 124 56L99 80 105 115Q107 127 95 121L65 105 34 121Q23 127 25 115L31 80 6 56Q-3 46 9 44L43 39Z"/>
+<path d="M28 117 65 93 98 110 96 79 125 50 97 80 102 121 65 102Z" fill="#ffa51d"/><path d="M51 40 63 17" stroke="#fff499" stroke-width="7" stroke-linecap="round"/>
+</symbol>
+<symbol id="guirlande" viewBox="0 0 300 100" preserveAspectRatio="none">
+<path d="M5 4Q150 51 295 4L285 33 298 57Q150 134 2 57L15 33Z" fill="#ff9cb5" stroke="#61283e" stroke-width="5" stroke-linejoin="round"/>
+<path d="M12 15Q150 62 288 15" fill="none" stroke="#ffebae" stroke-width="6" stroke-dasharray="9 6"/>
+<path d="M12 55Q150 124 288 55" fill="none" stroke="#e95981" stroke-width="7"/>
+</symbol>
+<path id="copy" d="M9 9h12v12H9zM15 6V3H3v12h3"/>
+<path id="download" d="M12 3v12m-5-5 5 5 5-5M3 16v5h18v-5"/>
+<path id="exit" d="M11 4H4v16h7m-1-8h11m-5-5 5 5-5 5"/>
+</defs></svg>
+<header>
+<div class="brand"><svg><use href="#pine"/></svg><span>Rétro Sapin</span></div>
+<div class="row" id="session" hidden>
+<span id="status">En ligne</span>
+<button id="code" title="Copier le lien de la session"><b></b><svg class="icon" viewBox="0 0 24 24"><use href="#copy"/></svg></button>
+<button id="save" class="primary" title="Enregistrer le fichier JSON"><svg class="icon" viewBox="0 0 24 24"><use href="#download"/></svg><span class="wide">Enregistrer</span></button>
+<button id="leave" title="Quitter la session"><svg class="icon" viewBox="0 0 24 24"><use href="#exit"/></svg></button>
+</div></header>
+<main id="stage">
+<div id="world">
+<svg id="tree" viewBox="0 0 900 900" aria-label="Sapin de Noël">
+<defs>
+<path id="branch" d="M450 111 Q407 244 246 368 Q220 388 255 395 Q315 411 370 388 Q403 427 450 402 Q497 427 530 388 Q585 411 645 395 Q680 388 654 368 Q493 244 450 111Z"/>
+<g id="tier" stroke="#103f33" stroke-width="6" stroke-linejoin="round">
+<use href="#branch" fill="#049465"/>
+<path d="M450 117Q393 266 252 369Q318 388 374 356Q411 395 450 369Q489 395 526 356Q582 388 648 369Q507 266 450 117" fill="#23bb73" stroke="none"/>
+<path d="M382 296l-17 19m-6 7-6 6M524 307l13 15" fill="none" stroke="#68db86" stroke-linecap="round" stroke-width="9"/>
+</g>
+<path id="spark" d="M0 -18 Q2 -2 14 0Q2 2 0 18Q-2 2 -14 0Q-2 -2 0 -18" fill="#fabc31"/>
+</defs>
+<ellipse cx="450" cy="856" rx="182" ry="17" fill="#164b4218"/>
+<rect x="392" y="705" width="116" height="151" rx="16" fill="#a75b32" stroke="#422f20" stroke-width="8"/>
+<path d="M411 790v46m20-30v14" stroke="#e6994e" stroke-width="10" stroke-linecap="round"/>
+<use href="#tier" transform="translate(450 239) scale(1.88 1.32) translate(-450 0)"/>
+<use href="#tier" transform="translate(450 129) scale(1.54 1.23) translate(-450 0)"/>
+<use href="#tier" transform="translate(450 45) scale(1.18 1.08) translate(-450 0)"/>
+<use href="#tier" transform="translate(450 0) scale(.86 .88) translate(-450 0)"/>
+<use href="#étoile" x="378" y="12" width="144" height="144"/>
+<use href="#spark" x="250" y="210"/><use href="#spark" x="680" y="326"/><use href="#spark" x="794" y="509"/><use href="#spark" x="105" y="537"/><use href="#spark" x="570" y="102"/>
+</svg>
+</div>
+</main>
+<section class="float" id="join">
+<nav><button class="active" id="participant">Participer</button><button id="admin">Admin</button></nav>
+<form id="entry">
+<h1>Rejoindre un sapin</h1>
+<p>Entre le code de ton équipe pour décorer le sapin ensemble.</p>
+<label>Code de session<input id="key" placeholder="ABCD2345" required maxlength="8" autocomplete="off"></label>
+<button class="primary">Rejoindre la session</button>
+</form>
+<form id="create" hidden>
+<h1>Nouveau sapin</h1>
+<p>Crée une session et partage son code avec ton équipe.</p>
+<label>Mot de passe admin<input id="password" type="password" required autocomplete="current-password"></label>
+<button class="primary">Créer une session</button>
+</form><div class="error" id="problem" role="alert"></div>
+</section>
+<aside id="controls" hidden>
+<div class="float" id="tools"><strong>AJOUTER</strong>
+<button data-type="boule"><svg><use href="#boule" y="5" height="90%"/></svg>Boule</button>
+<button data-type="guirlande"><svg><use href="#guirlande" y="10" height="55%"/></svg>Guirlande</button>
+<button data-type="étoile"><svg><use href="#étoile"/></svg>Étoile</button></div>
+<div class="float row" id="zoom"><button id="minus" title="Dézoomer"><svg class="icon" viewBox="0 0 24 24"><path d="M5 12h14"/></svg></button><button id="percent" title="Taille réelle"></button><button id="plus" title="Zoomer"><svg class="icon" viewBox="0 0 24 24"><path d="M5 12h14M12 5v14"/></svg></button><button id="fit" title="Recentrer"><svg class="icon" viewBox="0 0 24 24"><path d="M3 9V3h6m6 0h6v6m0 6v6h-6m-6 0H3v-6"/></svg></button></div>
+<div id="hint">Glisse pour déplacer · Clique pour modifier</div>
+</aside>
+<dialog id="modal"><form id="editor">
+<h2></h2>
+<label>Ton message<textarea id="message" rows="5" maxlength="1000" placeholder="Une idée, un merci, une suggestion…" autofocus></textarea></label>
+<p id="help">Sur le sapin, utilise les poignées ↔ et ↕ pour étirer la guirlande et ↻ pour la tourner.</p>
+<div class="row" style="justify-content:flex-end"><button type="button" id="remove">Supprimer</button><button type="button" id="cancel">Annuler</button><button id="submit" class="primary">Ajouter</button></div>
+<div class="error" role="alert"></div>
+</form></dialog>
+<div id="toast" hidden role="status"></div>
+<script>
+'use strict';
+const $=s=>document.querySelector(s), id=s=>$('#'+s);
+const stage=id('stage'), world=id('world'), modal=id('modal'), message=id('message');
+let board, selected, editing, timer, drag, busy=false, scale=1, tx=0, ty=0;
+const clamp=(x,a,b)=>Math.max(a,Math.min(x,b));
+function toast(s){
+ clearTimeout(timer);id('toast').textContent=s;id('toast').hidden=false;
+ timer=setTimeout(()=>id('toast').hidden=true,3400);
+}
+async function request(data,query=''){
+ const r=await fetch('api.php'+query,{...(data?{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(data)}:{}),signal:AbortSignal.timeout(10000),cache:'no-store'});
+ if(r.status===204)return;
+ const b=await r.json();
+ if(!r.ok)throw Error(b.error||'Erreur du serveur');
+ return b;
+}
+function read(code,since=0){return request(null,'?code='+encodeURIComponent(code)+'&since='+since)}
+function tab(admin){
+ id('create').hidden=!admin;id('entry').hidden=admin;
+ id('admin').classList.toggle('active',admin);id('participant').classList.toggle('active',!admin);
+ id('problem').textContent='';
+}
+id('admin').onclick=()=>tab(true);
+id('participant').onclick=()=>tab(false);
+async function enter(code){
+ if(busy)return;
+ busy=true;
+ try{
+  board=code?await read(code):await request({action:'create',password:id('password').value});
+  id('password').value='';id('join').hidden=true;
+  id('controls').hidden=id('session').hidden=false;
+  $('#code b').textContent=board.code;
+  history.replaceState(null,'','#'+board.code);
+  fit();render();poll();
+  if(!code)toast('Session créée ! Clique sur le code pour copier le lien.');
+ }catch(e){id('problem').textContent=e.message}
+ finally{busy=false}
+}
+id('entry').onsubmit=e=>{e.preventDefault();const code=id('key').value.trim().toUpperCase();if(code)enter(code)};
+id('create').onsubmit=e=>{e.preventDefault();enter()};
+id('leave').onclick=()=>{history.replaceState(null,'',location.pathname);location.reload()};
+id('code').onclick=async()=>{
+ const url=location.origin+location.pathname+'#'+board.code;
+ try{await navigator.clipboard.writeText(url);toast('Lien copié !')}catch{prompt('Copie ce lien',url)}
+};
+id('save').onclick=async()=>{
+ try{
+  const fresh=await read(board.code);
+  const a=document.createElement('a');
+  a.href=URL.createObjectURL(new Blob([JSON.stringify(fresh,null,2)],{type:'application/json'}));
+  a.download='sapin-'+board.code+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),3000);
+ }catch(e){toast(e.message)}
+};
+async function poll(){
+ try{
+  const b=await read(board.code,board.revision);
+  if(b&&!drag&&!busy&&b.revision>board.revision){board=b;render()}
+  id('status').className='';id('status').textContent='En ligne';
+ }catch{
+  if(!id('status').className)toast('Connexion perdue. Reconnexion en cours…');
+  id('status').className='off';id('status').textContent='Hors ligne';
+ }finally{setTimeout(poll,document.hidden?4000:1000)}
+}
+async function change(data){
+ if(busy)return;
+ busy=true;
+ try{
+  const b=await request({...data,code:board.code});
+  board=b;
+  if(data.action==='add')selected=b.items.at(-1).id;
+  modal.close();
+ }catch(e){
+  if(modal.open)$('#editor .error').textContent=e.message;
+  else toast('Déplacement non confirmé. '+e.message);
+ }finally{busy=false;render()}
+}
+function transform(){
+ world.style.transform='translate('+tx+'px,'+ty+'px) scale('+scale+')';
+ world.style.setProperty('--grip',clamp(1/scale,.6,2.4));
+ id('percent').textContent=Math.round(scale*100)+' %';
+}
+function fit(){
+ const w=stage.clientWidth,h=stage.clientHeight,small=w<=850;
+ scale=Math.min((w-(small?10:230))/900,(h-(small?150:70))/900);
+ if(!board)scale=Math.min((small?w*1.1:w*.56)/900,h/900);
+ scale=Math.max(.12,scale);
+ tx=w*((board||small) ? .5 : .704)-450*scale;
+ ty=h/2-450*scale-(small?10:16);
+ transform();
+}
+function zoom(z,x=stage.clientWidth/2,y=stage.clientHeight/2){
+ z=clamp(z,.12,4);tx=x-(x-tx)*z/scale;ty=y-(y-ty)*z/scale;scale=z;transform();
+}
+id('plus').onclick=()=>zoom(scale*1.25);
+id('minus').onclick=()=>zoom(scale/1.25);
+id('percent').onclick=()=>zoom(1);id('fit').onclick=fit;
+window.onresize=fit;
+stage.onwheel=e=>{
+ if(!board||drag)return;e.preventDefault();
+ zoom(scale*Math.exp(-e.deltaY*.0015),e.clientX,e.clientY-stage.offsetTop);
+};
+function place(el,it){
+ const w=it.w||(it.type==='boule'?110:134),h=it.h||w;
+ Object.assign(el.style,{left:it.x+'px',top:it.y+'px',width:w+'px',height:h+'px',transform:'translate(-50%,-50%) rotate('+(it.angle||0)+'deg)'});
+ el.style.setProperty('--size',h*.17+'px');
+}
+function render(){
+ world.querySelectorAll('.item').forEach(el=>el.remove());
+ for(const it of board.items){
+  const el=document.createElement('button');
+  el.className='item '+it.type;el.dataset.id=it.id;el.title=it.type+' · Modifier';
+  el.innerHTML='<svg><use href="#'+it.type+'"/></svg><span></span>';
+  el.querySelector('span').textContent=it.text;
+  if(it.id===selected&&it.type==='guirlande'){
+   el.classList.add('selected');
+   el.insertAdjacentHTML('beforeend','<i class="handle" data-h="w">↔</i><i class="handle" data-h="h">↕</i><i class="handle" data-h="angle">↻</i>');
+  }
+  el.onclick=e=>{if(e.detail===0)openEditor(it)};
+  place(el,it);world.append(el);
+ }
+}
+function openEditor(it){
+ if(busy)return;
+ editing=it;selected=it.id;render();
+ $('#editor h2').textContent={boule:'Boule de Noël',guirlande:'Guirlande',étoile:'Étoile'}[it.type];
+ id('help').hidden=it.type!=='guirlande';
+ id('remove').hidden=!it.id;
+ id('submit').textContent=it.id?'Valider':'Ajouter';
+ $('#editor .error').textContent='';
+ message.value=it.text||'';modal.showModal();message.focus();
+}
+document.querySelectorAll('[data-type]').forEach(el=>el.onclick=()=>{
+ const type=el.dataset.type;
+ const it={type,x:clamp((stage.clientWidth/2-tx)/scale,0,900),y:clamp((stage.clientHeight/2-ty)/scale,0,900)};
+ if(type==='guirlande')Object.assign(it,{w:340,h:97,angle:0});
+ for(let i=0;i<12&&board.items.some(a=>Math.hypot(a.x-it.x,a.y-it.y)<55);i++){
+  it.x=clamp(450+Math.cos(i*2.4)*(110+i*12),0,900);
+  it.y=clamp(450+Math.sin(i*2.4)*(110+i*12),0,900);
+ }
+ openEditor(it);
+});
+id('cancel').onclick=()=>modal.close();
+id('editor').onsubmit=e=>{
+ e.preventDefault();
+ change({...editing,action:editing.id?'edit':'add',previous:editing.text,text:message.value});
+};
+id('remove').onclick=()=>{if(confirm('Supprimer cette décoration pour toute l’équipe ?'))change({action:'delete',id:editing.id,previous:editing.text})};
+const pointers=new Map();
+const point=e=>({x:e.clientX,y:e.clientY-stage.offsetTop});
+function pinch(){
+ const [a,b]=pointers.values();
+ return {x:(a.x+b.x)/2,y:(a.y+b.y)/2,d:Math.max(1,Math.hypot(a.x-b.x,a.y-b.y))};
+}
+stage.onpointerdown=e=>{
+ if(!board||busy||e.button!==0||pointers.size>=2)return;
+ stage.setPointerCapture(e.pointerId);
+ const p=point(e);pointers.set(e.pointerId,p);
+ if(pointers.size===2){render();drag={pinch:pinch()};return}
+ const el=e.target.closest('.item');
+ const it=el&&board.items.find(a=>a.id===el.dataset.id);
+ drag={p,el,it,h:e.target.dataset.h,tx,ty};
+ selected=it?.id;
+ if(!it)render();
+};
+stage.onpointermove=e=>{
+ if(!drag||!pointers.has(e.pointerId))return;
+ const p=point(e);pointers.set(e.pointerId,p);
+ if(drag.pinch){
+  const a=drag.pinch,b=pinch();
+  tx+=b.x-a.x;ty+=b.y-a.y;zoom(scale*b.d/a.d,b.x,b.y);drag.pinch=b;return;
+ }
+ const {it,el,h}=drag,dx=p.x-drag.p.x,dy=p.y-drag.p.y;
+ if(!drag.moved&&Math.hypot(dx,dy)<4)return;
+ drag.moved=true;
+ if(!it){tx=drag.tx+dx;ty=drag.ty+dy;transform();return}
+ const next={...it},r=it.angle*Math.PI/180;
+ if(h==='w')next.w=clamp(it.w+2*(dx*Math.cos(r)+dy*Math.sin(r))/scale,130,760);
+ else if(h==='h')next.h=clamp(it.h+2*(dy*Math.cos(r)-dx*Math.sin(r))/scale,52,310);
+ else if(h==='angle')next.angle=Math.atan2((p.x-tx)/scale-it.x,it.y-(p.y-ty)/scale)*180/Math.PI;
+ else {next.x=clamp(it.x+dx/scale,0,900);next.y=clamp(it.y+dy/scale,0,900)}
+ drag.next=next;place(el,next);
+};
+function release(e){
+ if(!pointers.delete(e.pointerId))return;
+ const d=drag;drag=null;
+ if(pointers.size){drag={p:[...pointers.values()][0],tx,ty};return}
+ if(e.type==='pointerup'&&d?.it){
+  if(d.next){change({...d.next,action:'move'});return}
+  if(!d.h){openEditor(d.it);return}
+ }
+ render();
+}
+stage.onpointerup=stage.onpointercancel=stage.onlostpointercapture=release;
+fit();if(location.hash.length>1)enter(location.hash.slice(1).toUpperCase());
+</script>
+</html>
