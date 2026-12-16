@@ -17,9 +17,23 @@ function noteText(array $data): string {
     if (!is_string($s) || !preg_match('/\A.{0,1000}\z/us', $s)) fail('Texte invalide ou trop long.');
     return $s;
 }
+function appearance(array $data,string $type,array $old=[]): array {
+    $color=$data['color'] ?? $old['color'] ?? null;
+    $locked=$data['locked'] ?? $old['locked'] ?? false;
+    if (!is_bool($locked) || ($color!==null && (!is_string($color) || !preg_match('/^#[a-fA-F0-9]{6}$/D',$color)))) fail('Style invalide.');
+    $style=['locked'=>$locked,'color'=>$color,'version'=>($old['version'] ?? 0)+1];
+    if ($type==='texte') {
+        $size=$data['size'] ?? 36;
+        if (!is_int($size) || $size<12 || $size>160) fail('Taille entre 12 et 160 px.');
+        if (trim(str_replace('**','',noteText($data)))==='') fail('Écris un texte.');
+        $style['size']=$size;
+    }
+    return $style;
+}
 function geometry(array $data, string $type): array {
-    $limits = ['x'=>[0,900], 'y'=>[0,900]];
-    if ($type === 'guirlande') $limits += ['w'=>[130,760], 'h'=>[52,310], 'angle'=>[-180,180]];
+    $range=$type==='texte' ? [-1000000,1000000] : [0,1800];
+    $limits = ['x'=>$range, 'y'=>$range];
+    if ($type === 'guirlande') $limits += ['w'=>[130,1700], 'h'=>[52,620], 'angle'=>[-180,180]];
     $out = [];
     foreach ($limits as $key=>[$min,$max]) {
         $n = $data[$key] ?? null;
@@ -62,23 +76,37 @@ try {
         if (!is_string($code) || !preg_match('/^[A-Z2-9]{8}$/D',$code) || !isset($db[$code])) fail('Session introuvable.',404);
     }
     $board = &$db[$code];
+    // Older boards used 900 units per side. Persist the conversion on the next write.
+    if (!isset($board['side'])) {
+        foreach ($board['items'] as &$legacy) {
+            $legacy['x']*=2;
+            $legacy['y']*=2;
+            if ($legacy['type']==='guirlande') {
+                $legacy['w']*=2;
+                $legacy['h']*=2;
+            }
+        }
+        unset($legacy);
+        $board['side']=1800;
+    }
     if (!$write) {
         if (($data['since'] ?? '') === (string)$board['revision']) reply(null,204);
         reply($board);
     }
     if ($action === 'add') {
         $type = $data['type'] ?? '';
-        if (!in_array($type,['boule','guirlande','étoile'],true)) fail('Type invalide.');
-        $board['items'][] = ['id'=>bin2hex(random_bytes(12)), 'type'=>$type,'text'=>noteText($data)] + geometry($data,$type);
+        if (!in_array($type,['boule','guirlande','étoile','texte'],true)) fail('Type invalide.');
+        $board['items'][] = ['id'=>bin2hex(random_bytes(12)), 'type'=>$type,'text'=>noteText($data)] + geometry($data,$type) + appearance($data,$type);
     } elseif ($action !== 'create') {
         $idx = array_search($data['id'] ?? '', array_column($board['items'],'id'),true);
-        if ($idx === false) fail('Cette décoration a été supprimée.',409);
+        if ($idx === false) fail('Cet élément a été supprimé.',409);
         $item = &$board['items'][$idx];
         if ($action === 'move') {
+            if ($item['locked'] ?? false) fail('Position verrouillée.',409);
             $item = array_replace($item,geometry($data,$item['type']));
         } elseif ($action === 'edit' || $action === 'delete') {
-            if (($data['previous'] ?? null) !== $item['text']) fail('Texte modifié ailleurs. Copie ton brouillon et rouvre la décoration.',409);
-            if ($action === 'edit') $item['text'] = noteText($data);
+            if ((isset($data['version']) && $data['version'] !== ($item['version'] ?? 0)) || ($data['previous'] ?? null) !== $item['text']) fail('Élément modifié ailleurs. Copie ton brouillon et rouvre-le.',409);
+            if ($action === 'edit') $item = array_replace($item,['text'=>noteText($data)],appearance($data,$item['type'],$item));
             else array_splice($board['items'],$idx,1);
         } else fail('Action invalide.');
     }
