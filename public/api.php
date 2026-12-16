@@ -42,15 +42,21 @@ function geometry(array $data, string $type): array {
     }
     return $out;
 }
+function makeItem(array $data): array {
+    $type = $data['type'] ?? '';
+    if (!in_array($type,['boule','guirlande','étoile','texte'],true)) fail('Type invalide.');
+    return ['id'=>bin2hex(random_bytes(12)), 'type'=>$type,'text'=>noteText($data)] + geometry($data,$type) + appearance($data,$type);
+}
 try {
     $write = $_SERVER['REQUEST_METHOD'] === 'POST';
     if ($write) {
         if (explode(';',$_SERVER['CONTENT_TYPE'] ?? '')[0] !== 'application/json') fail('JSON requis.',415);
-        $raw = file_get_contents('php://input',false,null,0,16385);
-        if (strlen($raw)>16384) fail('Requête trop longue.',413);
+        $raw = file_get_contents('php://input',false,null,0,8388609);
+        if (strlen($raw)>8388608) fail('Requête trop longue.',413);
         $data = json_decode($raw,true);
         if (!is_array($data)) fail('Requête invalide.');
         $action = $data['action'] ?? '';
+        if ($action !== 'import' && strlen($raw)>16384) fail('Requête trop longue.',413);
         if ($action === 'create' && (!is_string($data['password'] ?? null) ||
             !hash_equals(ADMIN_PASSWORD,$data['password']))) fail('Mot de passe incorrect.',403);
     } elseif ($_SERVER['REQUEST_METHOD'] === 'GET') {
@@ -94,9 +100,33 @@ try {
         reply($board);
     }
     if ($action === 'add') {
-        $type = $data['type'] ?? '';
-        if (!in_array($type,['boule','guirlande','étoile','texte'],true)) fail('Type invalide.');
-        $board['items'][] = ['id'=>bin2hex(random_bytes(12)), 'type'=>$type,'text'=>noteText($data)] + geometry($data,$type) + appearance($data,$type);
+        $board['items'][] = makeItem($data);
+    } elseif ($action === 'import') {
+        $mode = $data['mode'] ?? '';
+        if (!in_array($mode,['append','replace'],true)) fail('Mode d’import invalide.');
+        if ($mode === 'replace' && ($data['revision'] ?? null) !== $board['revision']) {
+            fail('Le sapin a changé. Vérifie son contenu puis recommence l’import.',409);
+        }
+        $items = $data['items'] ?? null;
+        $side = $data['side'] ?? 1800;
+        if (!is_array($items) || !array_is_list($items) || !$items || !in_array($side,[900,1800],true)) {
+            fail('Aucun post-it ou format incompatible.');
+        }
+        // Validate the entire batch before changing the destination. Never reuse source IDs.
+        $incoming = [];
+        foreach ($items as $i=>$source) {
+            if (!is_array($source)) fail('Post-it invalide.');
+            if ($side === 900) {
+                foreach (['x','y','w','h'] as $k) {
+                    if (isset($source[$k]) && (is_float($source[$k]) || is_int($source[$k]))) $source[$k] *= 2;
+                }
+            }
+            // Also accept simple lists with only type and text.
+            $source += ['x'=>900+(($i%5)-2)*165,'y'=>360+(intdiv($i,5)%8)*170,
+                        'w'=>340,'h'=>97,'angle'=>0];
+            $incoming[] = makeItem($source);
+        }
+        $board['items'] = $mode === 'replace' ? $incoming : array_merge($board['items'],$incoming);
     } elseif ($action !== 'create') {
         $idx = array_search($data['id'] ?? '', array_column($board['items'],'id'),true);
         if ($idx === false) fail('Cet élément a été supprimé.',409);

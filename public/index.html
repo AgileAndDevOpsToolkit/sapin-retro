@@ -103,6 +103,12 @@ header button{padding:9px}
 #tools .letter{font:bold 39px/46px Georgia}
 @media(max-width:850px){#tools button{min-width:0;width:21vw;max-width:80px}#tools .letter{font-size:30px;line-height:35px}}
 @media(max-width:430px){dialog{padding:15px}#editor button{padding:9px}#editor .row{gap:5px}}
+@media(max-width:480px){.brand span{display:none}#session{gap:4px}}
+#importBox h2{margin-bottom:12px}
+#importBox button{white-space:normal}
+#importBox .choices{display:grid;gap:8px}
+#replace{color:#ae302f;border:1px solid #e6c6c6}
+#importName{overflow-wrap:anywhere}
 </style>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
 <defs>
@@ -131,6 +137,8 @@ header button{padding:9px}
 <div class="row" id="session" hidden>
 <span id="status">En ligne</span>
 <button id="code" title="Copier le lien de la session"><b></b><svg class="icon" viewBox="0 0 24 24"><use href="#copy"/></svg></button>
+<input hidden type="file" id="jsonFile" accept=".json,application/json">
+<button id="load" title="Importer un fichier JSON" aria-label="Importer un fichier JSON"><svg class="icon" viewBox="0 0 24 24"><path d="M12 15V3m-5 5 5-5 5 5M3 16v5h18v-5"/></svg><span class="wide">Importer</span></button>
 <button id="save" class="primary" title="Enregistrer le fichier JSON"><svg class="icon" viewBox="0 0 24 24"><use href="#download"/></svg><span class="wide">Enregistrer</span></button>
 <button id="leave" title="Quitter la session"><svg class="icon" viewBox="0 0 24 24"><use href="#exit"/></svg></button>
 </div></header>
@@ -174,6 +182,16 @@ header button{padding:9px}
 <div class="float row" id="zoom"><button id="minus" title="Dézoomer"><svg class="icon" viewBox="0 0 24 24"><path d="M5 12h14"/></svg></button><button id="percent" title="Taille réelle"></button><button id="plus" title="Zoomer"><svg class="icon" viewBox="0 0 24 24"><path d="M5 12h14M12 5v14"/></svg></button><button id="fit" title="Recentrer"><svg class="icon" viewBox="0 0 24 24"><path d="M3 9V3h6m6 0h6v6m0 6v6h-6m-6 0H3v-6"/></svg></button></div>
 <div id="hint">Glisse pour déplacer · Double-clique pour écrire</div>
 </aside>
+<dialog id="importBox" aria-labelledby="importTitle">
+<h2 id="importTitle">Importer des post-its</h2>
+<p id="importName"></p>
+<div class="choices">
+<button id="append" class="primary">Ajouter au sapin</button>
+<button id="replace">Remplacer le contenu du sapin</button>
+<button id="dismiss">Annuler</button>
+</div>
+<div class="error" role="alert"></div>
+</dialog>
 <dialog id="modal"><form id="editor">
 <h2></h2>
 <div id="format" class="row"><button id="bold" type="button" title="Mettre la sélection en gras (Ctrl+B)">Gras</button><label>Taille <input type="number" id="size" min="12" max="160"> px</label></div>
@@ -240,6 +258,43 @@ id('save').onclick=async()=>{
   a.download='sapin-'+board.code+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),3000);
  }catch(e){toast(e.message)}
 };
+const picker=id('jsonFile'), importBox=id('importBox');
+let batch=null;
+id('load').onclick=()=>{if(!busy){picker.value='';picker.click()}};
+picker.onchange=async()=>{
+ const file=picker.files[0];
+ if(!file)return;
+ if(file.size>8*1024*1024)return toast('Fichier trop volumineux (8 Mo maximum).');
+ try{
+  const source=JSON.parse((await file.text()).replace(/^\uFEFF/,''));
+  const items=Array.isArray(source)?source:source?.items;
+  if(!Array.isArray(items)||!items.length)return toast('Le fichier ne contient aucun post-it à importer.');
+  const side=source.side??(source.code&&source.revision?900:1800);
+  batch={items,side,revision:board.revision};
+  id('importName').textContent=file.name+' · '+items.length+' élément(s) à importer dans la session '+board.code+' ('+board.items.length+' actuellement).';
+  id('replace').hidden=!board.items.length;
+  $('#importBox .error').textContent='';
+  importBox.showModal();
+ }catch{toast('Impossible de lire ce fichier JSON.')}
+};
+id('dismiss').onclick=()=>importBox.close();
+importBox.oncancel=e=>{if(busy)e.preventDefault()};
+importBox.onclose=()=>{batch=null};
+async function importItems(mode){
+ if(busy||!batch)return;
+ if(mode==='replace'&&!confirm('Remplacer tous les éléments du sapin pour toute l’équipe ? Cette action est irréversible.'))return;
+ const buttons=importBox.querySelectorAll('button');
+ busy=true;buttons.forEach(b=>b.disabled=true);
+ try{
+  board=await request({action:'import',mode,code:board.code,...batch});
+  selected=null;render();fit();
+  toast('Import terminé · '+batch.items.length+' élément(s)');
+  importBox.close();
+ }catch(e){$('#importBox .error').textContent=e.message}
+ finally{busy=false;buttons.forEach(b=>b.disabled=false)}
+}
+id('append').onclick=()=>importItems('append');
+id('replace').onclick=()=>importItems('replace');
 async function poll(){
  try{
   const b=await read(board.code,board.revision);
